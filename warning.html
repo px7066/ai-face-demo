@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>甜蜜守护中</title>
+    <style>
+        /* 定义萌系马卡龙色 */
+        :root {
+            --bg-safe: #E3F2FD; /* 淡淡的天空蓝 */
+            --bg-alert: #FFEBEE; /* 淡淡的樱花粉 */
+            --cat-main: #FFFFFF; /* 奶油白猫 */
+            --cat-outline: #8D6E63; /* 暖棕色描边 (比纯黑更软萌) */
+            --blush: #FFCDD2; /* 腮红粉 */
+        }
+
+        body { 
+            margin:0; height:100vh; display:flex; flex-direction:column;
+            justify-content:center; align-items:center; 
+            background: var(--bg-safe); transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+            font-family: 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+        }
+
+        .cat-container { position: relative; width: 350px; height: 350px; }
+
+        /* 高质量萌系 SVG 猫咪 */
+        #cat-svg {
+            width: 100%; height: 100%;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55); /* 增加弹性 */
+        }
+
+        /* 安全状态：猫咪轻微呼吸 */
+        .box { animation: breathe 3s ease infinite alternate; }
+        @keyframes breathe {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.02); }
+        }
+
+        /* --- “啊呜”变身状态 --- */
+        .is-alert { background: var(--bg-alert) !important; }
+        
+        /* 变身时，猫咪轻微膨胀一下 */
+        .is-alert .box { transform: scale(1.1); animation: shake 0.1s infinite; }
+
+        /* 核心：嘴巴变成圆圆的“啊呜”型 */
+        .is-alert .mouth { d: path("M 40,75 A 10,10 0 1,0 60,75 Z"); fill: var(--cat-outline); } 
+        
+        /* 腮红变深 */
+        .is-alert .blush { fill: #EF9A9A; transform: scale(1.2); }
+        
+        /* 眼神变亮 (加上高光) */
+        .is-alert .eye-light { opacity: 1; }
+
+        .status-badge {
+            margin-top: 40px; padding: 15px 40px;
+            border-radius: 50px; background: #FFF;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            font-weight: 800; letter-spacing: 2px;
+            color: var(--cat-outline); transition: all 0.4s;
+            border: 3px solid var(--cat-outline);
+        }
+        .is-alert .status-badge { 
+            background: var(--cat-outline); 
+            color: #fff; 
+            transform: translateY(20px) rotate(3deg); 
+            box-shadow: 0 20px 40px rgba(141, 110, 99, 0.3);
+        }
+
+        @keyframes shake { 0% { transform:translate(1px, 1px); } 100% { transform:translate(-1px, -1px); } }
+    </style>
+</head>
+<body class="box">
+
+    <div class="cat-container">
+        <svg id="cat-svg" viewBox="0 0 100 100">
+            <defs>
+                <filter id="shadow">
+                    <feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="rgba(0,0,0,0.05)"/>
+                </filter>
+            </defs>
+
+            <path d="M 20,25 Q 35,5 50,25 Z" fill="var(--cat-main)" stroke="var(--cat-outline)" stroke-width="4" stroke-linejoin="round" />
+            <path d="M 80,25 Q 65,5 50,25 Z" fill="var(--cat-main)" stroke="var(--cat-outline)" stroke-width="4" stroke-linejoin="round" />
+            
+            <circle cx="50" cy="55" r="38" fill="var(--cat-main)" stroke="var(--cat-outline)" stroke-width="4" filter="url(#shadow)" />
+            
+            <circle class="blush" cx="28" cy="65" r="6" fill="var(--blush)" transition="all 0.3s"/>
+            <circle class="blush" cx="72" cy="65" r="6" fill="var(--blush)" transition="all 0.3s"/>
+
+            <circle class="eye" cx="38" cy="55" r="5" fill="var(--cat-outline)" />
+            <circle class="eye" cx="62" cy="55" r="5" fill="var(--cat-outline)" />
+            
+            <circle class="eye-light" cx="36" cy="53" r="2" fill="white" opacity="0" transition="all 0.3s"/>
+            <circle class="eye-light" cx="60" cy="53" r="2" fill="white" opacity="0" transition="all 0.3s"/>
+            
+            <path id="mouth" class="mouth" d="M 45,68 Q 50,72 55,68" stroke="var(--cat-outline)" fill="none" stroke-width="4" stroke-linecap="round" transition="all 0.4s cubic-bezier(0.19, 1, 0.22, 1)" />
+        </svg>
+    </div>
+
+    <div class="status-badge" id="badge">甜蜜守护中</div>
+
+    <script>
+        const badge = document.getElementById('badge');
+        const body = document.body;
+        
+        function connect() {
+            // 连接之前那个修复了 RuntimeError 的 Python 后端
+            const socket = new WebSocket('ws://localhost:8765');
+
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.status === "ALERT") {
+                    body.classList.add('is-alert');
+                    badge.innerText = "啊呜——不许动！";
+                } else {
+                    body.classList.remove('is-alert');
+                    badge.innerText = "甜蜜守护中";
+                }
+            };
+
+            socket.onclose = () => {
+                badge.innerText = "连接丢失啦 (._.)";
+                setTimeout(connect, 2000);
+            };
+        }
+
+        connect();
+    </script>
+</body>
+</html>
